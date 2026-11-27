@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Show, Don’t Tell Session</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&family=Courier+Prime:wght@400;700&family=Permanent+Marker&display=swap">
+<style>
+/* Scrapbook: kraft table, paper sheets, tape, post-its. One sheet per step. */
+:root{
+  --ink:#2A2118; --kraft:#CDAE7C; --cream:#F4ECD8; --paper:#FFFDF6; --navy:#24385C;
+  --tape:#F7C948; --postit:#FFE66D; --blush:#FFB3C7; --red:#B3261E; --green:#1F6B4F; --mute:#4A3F33; --rule:#BDA88A;
+  --display:'Permanent Marker','Marker Felt',Arial,sans-serif;
+  --hand:'Caveat','Comic Sans MS',cursive;
+  --type:'Courier Prime','Courier New',monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--kraft);color:var(--ink);font-family:var(--type);font-size:20px;line-height:1.5;-webkit-text-size-adjust:100%}
+button,textarea{font:inherit;color:inherit}
+:focus-visible{outline:4px solid var(--navy);outline-offset:3px}
+.wrap{max-width:1040px;margin:0 auto;padding:28px 20px 96px}
+.top{display:flex;gap:24px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
+.label{display:inline-block;margin:0 0 14px;background:var(--tape);padding:6px 18px;font-weight:700;font-size:18px;letter-spacing:.08em;text-transform:uppercase;transform:rotate(-2deg);box-shadow:3px 4px 0 rgba(0,0,0,.2)}
+h1,h2,h3{font-family:var(--display);font-weight:400;margin:0;line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(40px,7vw,68px)}
+h2{font-size:clamp(30px,5vw,44px)}
+h3{font-size:26px}
+p{margin:0}
+.btn{min-height:52px;padding:12px 26px;border:0;border-radius:6px;background:var(--ink);color:var(--cream);font-weight:700;cursor:pointer;box-shadow:3px 4px 0 rgba(0,0,0,.25)}
+.btn.alt{background:var(--tape);color:var(--ink)}
+.btn.small{min-height:44px;padding:8px 16px;font-size:17px}
+.btn[disabled]{opacity:.45;cursor:default}
+.steps{list-style:none;display:flex;gap:10px;flex-wrap:wrap;padding:0;margin:26px 0 22px}
+.steps button{min-height:48px;padding:8px 16px;border:3px solid var(--ink);border-radius:6px;background:var(--cream);font-weight:700;font-size:17px;cursor:pointer}
+.steps button[aria-current="step"]{background:var(--tape)}
+.steps button.done::after{content:" ✓"}
+.sheet{position:relative;background:var(--paper);padding:48px 40px 36px;border-radius:6px;box-shadow:7px 9px 0 rgba(0,0,0,.22);display:flex;flex-direction:column;gap:22px}
+.sheet[hidden]{display:none}
+.sheet::before{content:"";position:absolute;top:-24px;left:50%;margin-left:-95px;width:190px;height:48px;background:rgba(247,201,72,.88);transform:rotate(-2deg)}
+.time{align-self:flex-start;font-weight:700;font-size:16px;letter-spacing:.08em;text-transform:uppercase;border:3px solid var(--mute);padding:2px 12px;border-radius:6px;color:var(--mute)}
+.lead{font-size:22px;max-width:62ch}
+.hand{font-family:var(--hand);font-weight:600;font-size:34px;line-height:1.25}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.pick{text-align:left;background:var(--cream);border:4px solid var(--ink);border-radius:8px;padding:24px;cursor:pointer;min-height:150px}
+.pick[aria-pressed="true"]{background:var(--postit)}
+.pick .tagline{display:block;font-weight:700;font-size:16px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px}
+.reveal{background:var(--cream);border-left:8px solid var(--green);padding:18px 22px}
+.reveal[hidden]{display:none}
+label.field{display:block;font-weight:700;margin-bottom:8px}
+textarea{width:100%;display:block;border:3px solid var(--ink);border-radius:6px;padding:12px 16px;background-color:#FFFEF9;font-family:var(--hand);font-weight:600;font-size:34px;line-height:48px;min-height:200px;resize:vertical;
+  background-image:repeating-linear-gradient(transparent,transparent 45px,#D8CBAE 45px,#D8CBAE 48px);background-attachment:local}
+textarea.short{min-height:110px}
+.sticker{background:var(--postit);padding:22px 28px;font-family:var(--hand);font-weight:700;font-size:40px;line-height:1.2;transform:rotate(-1.5deg);box-shadow:5px 6px 0 rgba(0,0,0,.2);align-self:flex-start;max-width:720px}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.tool{background:var(--cream);padding:22px;border-radius:6px;border-top:8px solid var(--ink)}
+.tool .prompt{color:var(--mute);font-size:18px;margin:6px 0 10px}
+.alert{background:var(--blush);padding:12px 22px;font-family:var(--hand);font-weight:700;font-size:32px;align-self:flex-start;transform:rotate(-1deg);box-shadow:4px 5px 0 rgba(0,0,0,.2)}
+.spot{display:grid;gap:10px}
+.spot button{display:flex;justify-content:space-between;gap:16px;align-items:center;text-align:left;min-height:64px;padding:10px 18px;background:var(--cream);border:3px solid var(--ink);border-radius:6px;cursor:pointer;font-family:var(--hand);font-weight:600;font-size:32px}
+.spot button[aria-pressed="true"]{background:var(--postit)}
+.spot .verdict{font-family:var(--type);font-size:16px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.spot .right{border-color:var(--green)}
+.spot .wrong{border-color:var(--red)}
+.tabs{display:flex;gap:10px;flex-wrap:wrap}
+.tabs button{min-height:52px;padding:10px 18px;border:3px solid var(--ink);border-radius:6px;background:var(--cream);cursor:pointer;font-family:var(--hand);font-weight:700;font-size:30px}
+.tabs button[aria-pressed="true"]{background:var(--postit)}
+.checks{display:grid;gap:0;margin:0;padding:0;list-style:none}
+.checks li{display:flex;gap:14px;align-items:flex-start;padding:12px 0;border-bottom:2px dashed var(--rule)}
+.dot{flex:none;width:32px;height:32px;margin-top:2px;border-radius:50%;border:3px solid var(--ink);display:grid;place-items:center;font-weight:700;font-size:18px;line-height:1}
+.pass .dot{background:var(--green);border-color:var(--green);color:#fff}
+.fail .dot{background:var(--tape);border-color:var(--ink);color:var(--ink)}
+.state{font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.pass .state{color:var(--green)}
+.fail .state{color:var(--ink)}
+.shared{background:var(--blush);padding:14px 22px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-weight:700}
+.note{font-size:18px;color:var(--mute)}
+.tick{display:flex;gap:12px;align-items:center;min-height:48px;font-size:20px}
+.tick input{width:28px;height:28px;accent-color:var(--ink)}
+.ticks{display:flex;gap:6px 28px;flex-wrap:wrap}
+.score{font-family:var(--hand);font-size:36px;font-weight:700;line-height:1.25;white-space:pre-line}
+.readbox{background:var(--cream);padding:22px 26px;white-space:pre-wrap;min-height:120px}
+.chips{display:flex;gap:10px;flex-wrap:wrap}
+.chips button{min-height:52px;padding:8px 22px;border:3px solid var(--ink);border-radius:999px;background:var(--cream);cursor:pointer;font-family:var(--hand);font-weight:700;font-size:30px}
+.chips button[aria-pressed="true"]{background:var(--postit)}
+.best button{display:block;width:100%;text-align:left;min-height:56px;padding:8px 16px;margin-bottom:8px;border:3px solid var(--ink);border-radius:6px;background:var(--cream);cursor:pointer;font-family:var(--hand);font-weight:600;font-size:32px}
+.best button[aria-pressed="true"]{background:var(--postit)}
+.nav{display:flex;justify-content:space-between;gap:14px;margin-top:6px;flex-wrap:wrap}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.msg{font-weight:700}
+ul.tips{margin:8px 0 0;padding-left:22px}
+@media (max-width:760px){
+  .pair,.cols{grid-template-columns:1fr}
+  .sheet{padding:44px 22px 28px}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto;animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="label">Year 7 · Writing · 20 minutes</p>
+      <h1>Show, don’t tell</h1>
+    </div>
+  </header>
+
+  <nav aria-label="Steps"><ol class="steps" id="steps"></ol></nav>
+
+  <main id="main">
+
+    <!-- 1 Warm-up -->
+    <section class="sheet" id="s1" aria-labelledby="h1a" hidden>
+      <div class="shared"><p id="sharedText">Using a shared iPad? Clear the previous student’s work before you start.</p><button class="btn small" id="clearTop" type="button">Clear previous work</button></div>
+      <span class="time">About 2 minutes</span>
+      <h2 id="h1a">Which one are you still reading?</h2>
+      <div class="pair" role="group" aria-label="Choose a version">
+        <button class="pick hand" type="button" data-pick="A" aria-pressed="false"><span class="tagline">Version A</span>Sam was nervous about opening the door.</button>
+        <button class="pick hand" type="button" data-pick="B" aria-pressed="false"><span class="tagline">Version B</span>Sam wiped his palms on his trousers. Twice. The door handle was colder than it should have been.</button>
+      </div>
+      <div class="reveal" id="reveal1" hidden>
+        <p><strong>Look again at Version B.</strong> The word “nervous” is missing, and you still knew how Sam felt.</p>
+      </div>
+      <div id="clueWrap" hidden>
+        <label class="field" for="clue">Which detail told you? Type it in.</label>
+        <textarea id="clue" class="short" rows="2"></textarea>
+      </div>
+    </section>
+
+    <!-- 2 Rule -->
+    <section class="sheet" id="s2" aria-labelledby="h2a" hidden>
+      <span class="time">About 1 minute</span>
+      <h2 id="h2a">Let the reader work it out.</h2>
+      <p class="lead">Give the reader clues, not the answer. That’s the fun part.</p>
+      <p class="sticker">Tell the boring bits. Show the moments that matter.</p>
+      <p class="lead">Telling is not banned. It gets you through the dull parts quickly. Save the showing for the moments you want the reader to feel.</p>
+    </section>
+
+    <!-- 3 Tools -->
+    <section class="sheet" id="s3" aria-labelledby="h3a" hidden>
+      <span class="time">About 3 minutes</span>
+      <h2 id="h3a">Three ways to show anger</h2>
+      <div class="cols">
+        <div class="tool"><h3>1 · Body</h3><p class="prompt">What is the body doing?</p><p class="hand">She smiled with her mouth only. The rest of her face had left the room.</p></div>
+        <div class="tool"><h3>2 · Senses</h3><p class="prompt">What can they hear, see, feel?</p><p class="hand">The canteen noise went thin and far away, like it was coming from another building.</p></div>
+        <div class="tool"><h3>3 · Actions</h3><p class="prompt">What do they do with hands, eyes, objects?</p><p class="hand">He set his bag down very, very gently.</p></div>
+      </div>
+      <p class="alert">Cliché alert: find your own detail.</p>
+      <p class="lead">Which of these have you read a hundred times? Tap them, then check.</p>
+      <div class="spot" id="spot"></div>
+      <div class="row"><button class="btn alt" id="spotCheck" type="button">Check</button><p class="msg" id="spotMsg" aria-live="polite"></p></div>
+    </section>
+
+    <!-- 4 Practice -->
+    <section class="sheet" id="s4" aria-labelledby="h4a" hidden>
+      <span class="time">About 3 minutes</span>
+      <h2 id="h4a">Rewrite it. No feeling word.</h2>
+      <p class="lead">Pick a sentence and rewrite it in two or three sentences. The checker reads what you type.</p>
+      <div class="tabs" role="group" aria-label="Choose a sentence">
+        <button type="button" data-p="p0" aria-pressed="true">The classroom was boring.</button>
+        <button type="button" data-p="p1" aria-pressed="false">Leo was really nervous.</button>
+      </div>
+      <div>
+        <label class="field" for="practice">Your rewrite</label>
+        <textarea id="practice" rows="5"></textarea>
+      </div>
+      <p class="note">These are prompts, not a mark. You decide whether the writing works.</p>
+      <ul class="checks" id="checksPractice" aria-live="polite"></ul>
+    </section>
+
+    <!-- 5 Story -->
+    <section class="sheet" id="s5" aria-labelledby="h5a" hidden>
+      <span class="time">About 7 minutes</span>
+      <h2 id="h5a">Rewrite a moment from your story</h2>
+      <p class="lead">Find one “tell” sentence in your story. No draft yet? Pick the moment your main character feels the most.</p>
+      <div>
+        <label class="field" for="orig">The “tell” sentence (optional)</label>
+        <textarea id="orig" class="short" rows="2"></textarea>
+      </div>
+      <div>
+        <label class="field" for="story">Your rewrite: three or four sentences</label>
+        <textarea id="story" rows="6"></textarea>
+      </div>
+      <div>
+        <p class="field" id="toolsLabel">Which tools did you use? Tick at least two.</p>
+        <div class="ticks" role="group" aria-labelledby="toolsLabel">
+          <label class="tick"><input type="checkbox" data-tool="body"> Body</label>
+          <label class="tick"><input type="checkbox" data-tool="senses"> Senses</label>
+          <label class="tick"><input type="checkbox" data-tool="action"> Actions</label>
+        </div>
+      </div>
+      <p class="note">These are prompts, not a mark. You decide whether the writing works.</p>
+      <ul class="checks" id="checksStory" aria-live="polite"></ul>
+      <p class="score" id="score"></p>
+    </section>
+
+    <!-- 6 Swap -->
+    <section class="sheet" id="s6" aria-labelledby="h6a" hidden>
+      <span class="time">About 3 minutes</span>
+      <h2 id="h6a">Pass it to your partner</h2>
+      <p class="lead">Partner: read the rewrite, then tap the feeling you think it shows. Writer: tell them if they’re right. No partner? Read it aloud quietly and ask what a stranger would guess.</p>
+      <div class="readbox hand" id="readbox"></div>
+      <div class="chips" id="chips" role="group" aria-label="Partner’s guess"></div>
+      <div id="verdict" hidden>
+        <p class="lead" id="verdictText"></p>
+        <div class="row" id="verdictBtns" style="margin-top:12px">
+          <button class="btn" type="button" id="vYes">Yes, that’s the feeling</button>
+          <button class="btn alt" type="button" id="vNo">Not quite</button>
+        </div>
+        <div id="vResult" aria-live="polite" style="margin-top:14px"></div>
+      </div>
+    </section>
+
+    <!-- 7 Finish -->
+    <section class="sheet" id="s7" aria-labelledby="h7a" hidden>
+      <span class="time">About 1 minute</span>
+      <h2 id="h7a">Underline your best sentence</h2>
+      <p class="lead">Tap the sentence you’re proudest of. Be ready to read it aloud, then put your rewrite back into your story.</p>
+      <div class="best" id="best"></div>
+      <p class="sticker" id="bestSticker" hidden></p>
+      <p class="lead">Say it aloud to your partner or teacher: what makes this your strongest sentence?</p>
+      <div class="row">
+        <button class="btn alt" type="button" id="copyAll">Copy my rewrite</button>
+        <button class="btn" type="button" id="copyBest" disabled>Copy my best sentence</button>
+        <p class="msg" id="copyMsg" aria-live="polite"></p>
+      </div>
+      <div class="row">
+        <button class="btn small" type="button" id="clear">Clear my work</button>
+        <p class="note" id="clearNote">Do this when you finish, so the next person starts fresh.</p>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+(function(){
+  var TITLES=['Warm-up','The rule','Tools','Practice','Your story','Swap','Finish'];
+  var FEEL=['nervous','nervously','scared','afraid','frightened','terrified','angry','angrily','mad','furious','sad','sadly','unhappy','happy','happily','excited','bored','boring','worried','anxious','embarrassed','jealous','proud','upset','annoyed','lonely','shy','shocked','surprised','disappointed'];
+  var FEEL_RE=new RegExp('\\b('+FEEL.join('|')+')\\b','gi');
+  var CLICHES=[
+    /knuckles (went |turned |were |got )?white|white[- ]knuckle[d]?/i,
+    /heart (was )?(pounded|pounding|raced|racing|hammered|hammering|thumped|thumping)|(pounding|racing) heart/i,
+    /butterflies/i,
+    /clenched (his |her |their |my |the )?(fists?|jaw|teeth)|(fists?|jaw|teeth) (was |were )?clenched/i,
+    /blood (was )?boil/i,
+    /sweaty palms|palms (were |felt )?sweat/i,
+    /tears (rolled|streamed|ran|fell) down/i,
+    /(shiver|chill)s? (ran|went|crept) down|shivers? down/i,
+    /heart sank/i,
+    /stomach (dropped|churned|twisted|flipped|knotted)/i,
+    /lump in (his|her|my|their) throat/i,
+    /jaw dropped/i,
+    /eyes (widened|went wide)/i,
+    /\bgulped\b/i,
+    /deep breath/i
+  ];
+  var SPOT=[
+    {t:'His heart pounded in his chest.',stock:true},
+    {t:'She laughed one beat too late.',stock:false},
+    {t:'Her knuckles went white.',stock:true},
+    {t:'He read the same line again and again.',stock:false},
+    {t:'Tears rolled down her cheeks.',stock:true}
+  ];
+  var FEELINGS=['angry','scared','sad','excited','embarrassed','jealous','bored','nervous','proud','worried'];
+  var KEY='sdt7a-session';
+  var S={drafts:{p0:'',p1:'',orig:'',story:'',clue:''},ticks:{body:false,senses:false,action:false},pick:null,best:'',guess:null,step:0,done:{}};
+  var spotSel={},spotChecked=false,curP='p0';
+
+  function load(){try{var s=localStorage.getItem(KEY);if(s){var o=JSON.parse(s);if(o&&o.drafts){S.drafts=Object.assign(S.drafts,o.drafts);S.ticks=Object.assign(S.ticks,o.ticks||{});S.best=o.best||'';}}}catch(e){}}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify({drafts:S.drafts,ticks:S.ticks,best:S.best}));}catch(e){}}
+  function $(id){return document.getElementById(id);}
+
+  /* ---------- text checks ---------- */
+  function sentences(t){var m=t.match(/[^.!?]+[.!?]*/g)||[];return m.map(function(x){return x.trim();}).filter(Boolean);}
+  function wc(s){return s.split(/\s+/).filter(Boolean).length;}
+  function analyse(t){
+    var feel=[],m;FEEL_RE.lastIndex=0;
+    while((m=FEEL_RE.exec(t))){if(feel.indexOf(m[0].toLowerCase())<0)feel.push(m[0].toLowerCase());}
+    var cl=[];CLICHES.forEach(function(re){var x=t.match(re);if(x)cl.push(x[0]);});
+    var ss=sentences(t);
+    return {feel:feel,cl:cl,n:ss.length,short:ss.some(function(s){return wc(s)<=5;}),empty:!t.trim()};
+  }
+  function item(label,state,note){
+    var li=document.createElement('li');li.className=state;
+    var d=document.createElement('span');d.className='dot';d.setAttribute('aria-hidden','true');d.textContent=state==='pass'?'✓':(state==='fail'?'?':'');
+    var w=document.createElement('div');
+    var st=document.createElement('span');st.className='state';st.textContent=state==='pass'?'Spotted':(state==='fail'?'Try this':'Waiting');
+    var b=document.createElement('div');b.textContent=label;b.style.fontWeight='700';
+    w.appendChild(st);w.appendChild(b);
+    if(note){var n=document.createElement('div');n.className='note';n.textContent=note;w.appendChild(n);}
+    li.appendChild(d);li.appendChild(w);return li;
+  }
+  function renderChecks(ul,text,opts){
+    var a=analyse(text),idle=a.empty,out=[];
+    ul.textContent='';
+    function add(label,ok,failNote){
+      var st=idle?'idle':(ok?'pass':'fail');
+      ul.appendChild(item(label,st,st==='fail'?failNote:''));
+      out.push(!idle&&ok);
+    }
+    add('Shows the feeling without naming it',a.feel.length===0,'You wrote “'+a.feel.join('”, “')+'”. Try showing this feeling through a physical detail rather than naming it.');
+    add('Avoids familiar stock phrases',a.cl.length===0,'This might be a stock phrase: “'+a.cl.join('”, “')+'”. Keep it only if it is the best detail you have.');
+    add(opts.minSentences===2?'Two or more sentences':'Three or more sentences',a.n>=opts.minSentences,'You have '+a.n+'. Is there another detail to add?');
+    if(opts.short)add('Optional: one short sentence (five words or fewer)',a.short,'A short sentence can create impact. Would one strengthen this moment?');
+    if(opts.tools){var c=['body','senses','action'].filter(function(k){return S.ticks[k];}).length;add('Two or more tools used',c>=2,'Tick the tools you used, or try one more.');}
+    return out;
+  }
+
+  /* ---------- steps ---------- */
+  function buildSteps(){
+    var ol=$('steps');
+    TITLES.forEach(function(t,i){
+      var li=document.createElement('li'),b=document.createElement('button');
+      b.type='button';b.textContent=(i+1)+' '+t;b.dataset.i=i;
+      b.addEventListener('click',function(){go(i);});
+      li.appendChild(b);ol.appendChild(li);
+    });
+    for(var i=1;i<=7;i++){
+      var sec=$('s'+i),nav=document.createElement('div');nav.className='nav';
+      var back=document.createElement('button');back.type='button';back.className='btn alt';back.textContent='Back';
+      var next=document.createElement('button');next.type='button';next.className='btn';next.textContent=i===7?'Back to start':'Next';
+      (function(i){
+        back.addEventListener('click',function(){go(i-2);});
+        next.addEventListener('click',function(){if(i===7){go(0);}else{S.done[i-1]=true;go(i);}});
+      })(i);
+      if(i>1)nav.appendChild(back);else nav.appendChild(document.createElement('span'));
+      nav.appendChild(next);sec.appendChild(nav);
+    }
+  }
+  function go(i){
+    S.step=i;
+    for(var k=1;k<=7;k++)$('s'+k).hidden=(k-1!==i);
+    Array.prototype.forEach.call($('steps').querySelectorAll('button'),function(b,idx){
+      if(idx===i)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
+      b.classList.toggle('done',!!S.done[idx]&&idx!==i);
+    });
+    if(i===0)updShared();
+    if(i===5)renderSwap();
+    if(i===6)renderBest();
+    window.scrollTo(0,0);
+  }
+
+  /* ---------- 1 warm-up ---------- */
+  function initWarm(){
+    Array.prototype.forEach.call(document.querySelectorAll('.pick'),function(b){
+      b.addEventListener('click',function(){
+        Array.prototype.forEach.call(document.querySelectorAll('.pick'),function(x){x.setAttribute('aria-pressed',x===b?'true':'false');});
+        $('reveal1').hidden=false;$('clueWrap').hidden=false;
+      });
+    });
+    $('clue').value=S.drafts.clue;
+    $('clue').addEventListener('input',function(e){S.drafts.clue=e.target.value;save();});
+  }
+
+  /* ---------- 3 spot the cliché ---------- */
+  function initSpot(){
+    var box=$('spot');
+    SPOT.forEach(function(s,i){
+      var b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed','false');
+      var sp=document.createElement('span');sp.textContent=s.t;
+      var v=document.createElement('span');v.className='verdict';
+      b.appendChild(sp);b.appendChild(v);
+      b.addEventListener('click',function(){
+        if(spotChecked)return;
+        spotSel[i]=!spotSel[i];b.setAttribute('aria-pressed',spotSel[i]?'true':'false');
+      });
+      box.appendChild(b);
+    });
+    $('spotCheck').addEventListener('click',function(){
+      spotChecked=true;var right=0,btns=box.querySelectorAll('button');
+      SPOT.forEach(function(s,i){
+        var ok=!!spotSel[i]===s.stock;if(ok)right++;
+        if(ok)btns[i].classList.add('right');
+        btns[i].querySelector('.verdict').textContent=(s.stock?'Familiar':'More distinctive')+(ok?'':' · you saw it differently');
+      });
+      $('spotMsg').textContent=right+' of '+SPOT.length+' match my view. It depends on context: a familiar phrase can still work, and an unusual one can still fall flat.';
+    });
+  }
+
+  /* ---------- 4 practice ---------- */
+  function updPractice(){renderChecks($('checksPractice'),S.drafts[curP],{minSentences:2});}
+  function initPractice(){
+    var ta=$('practice');ta.value=S.drafts[curP];
+    ta.addEventListener('input',function(){S.drafts[curP]=ta.value;save();updPractice();});
+    Array.prototype.forEach.call(document.querySelectorAll('[data-p]'),function(b){
+      b.addEventListener('click',function(){
+        curP=b.dataset.p;
+        Array.prototype.forEach.call(document.querySelectorAll('[data-p]'),function(x){x.setAttribute('aria-pressed',x===b?'true':'false');});
+        ta.value=S.drafts[curP];updPractice();
+      });
+    });
+    updPractice();
+  }
+
+  /* ---------- 5 story ---------- */
+  function updStory(){
+    var res=renderChecks($('checksStory'),S.drafts.story,{minSentences:3,short:true,tools:true});
+    var n=res.filter(Boolean).length;
+    $('score').textContent=S.drafts.story.trim()?(n+' of '+res.length+' writing moves spotted.\nNow read it aloud. Does it create the feeling you intended?'):'';
+  }
+  function initStory(){
+    $('orig').value=S.drafts.orig;$('story').value=S.drafts.story;
+    $('orig').addEventListener('input',function(e){S.drafts.orig=e.target.value;save();});
+    $('story').addEventListener('input',function(e){S.drafts.story=e.target.value;save();updStory();});
+    Array.prototype.forEach.call(document.querySelectorAll('[data-tool]'),function(c){
+      c.checked=!!S.ticks[c.dataset.tool];
+      c.addEventListener('change',function(){S.ticks[c.dataset.tool]=c.checked;save();updStory();});
+    });
+    updStory();
+  }
+
+  /* ---------- 6 swap ---------- */
+  function initSwap(){
+    var box=$('chips');
+    FEELINGS.forEach(function(f){
+      var b=document.createElement('button');b.type='button';b.textContent=f;b.setAttribute('aria-pressed','false');
+      b.addEventListener('click',function(){
+        S.guess=f;
+        Array.prototype.forEach.call(box.querySelectorAll('button'),function(x){x.setAttribute('aria-pressed',x===b?'true':'false');});
+        $('verdict').hidden=false;$('verdictText').textContent='Partner guessed: '+f+'. Writer, is that the feeling you meant?';
+        $('vResult').textContent='';
+      });
+      box.appendChild(b);
+    });
+    $('vYes').addEventListener('click',function(){$('vResult').textContent='Keep it. Your details did their job.';});
+    $('vNo').addEventListener('click',function(){
+      var r=$('vResult');r.textContent='';
+      var p=document.createElement('p');p.className='lead';p.textContent='Try one of these, then swap again:';
+      var ul=document.createElement('ul');ul.className='tips';
+      ['Add something the body does.','Add a sound, smell or texture.','Swap a stock phrase for something only your character would do.'].forEach(function(t){var li=document.createElement('li');li.textContent=t;ul.appendChild(li);});
+      r.appendChild(p);r.appendChild(ul);
+    });
+  }
+  function renderSwap(){
+    $('readbox').textContent=S.drafts.story.trim()||'Nothing here yet. Write your rewrite in step 5 first.';
+  }
+
+  /* ---------- 7 finish ---------- */
+  function renderBest(){
+    var box=$('best');box.textContent='';
+    var ss=sentences(S.drafts.story);
+    if(!ss.length){var p=document.createElement('p');p.className='lead';p.textContent='Nothing here yet. Write your rewrite in step 5 first.';box.appendChild(p);}
+    ss.forEach(function(s){
+      var b=document.createElement('button');b.type='button';b.textContent=s;b.setAttribute('aria-pressed',S.best===s?'true':'false');
+      b.addEventListener('click',function(){S.best=s;save();renderBest();});
+      box.appendChild(b);
+    });
+    var st=$('bestSticker');
+    if(S.best&&ss.indexOf(S.best)>=0){st.hidden=false;st.textContent=S.best;$('copyBest').disabled=false;}
+    else{st.hidden=true;$('copyBest').disabled=true;}
+    $('copyAll').disabled=!S.drafts.story.trim();
+  }
+  function copy(text){
+    var m=$('copyMsg');
+    function fallback(){
+      try{
+        var t=document.createElement('textarea');t.value=text;t.setAttribute('readonly','');t.style.position='fixed';t.style.top='0';t.style.opacity='0';
+        document.body.appendChild(t);t.select();t.setSelectionRange(0,text.length);
+        var ok=document.execCommand&&document.execCommand('copy');document.body.removeChild(t);
+        m.textContent=ok?'Copied.':'Could not copy. Press and hold your text above and choose Copy.';
+      }catch(e){m.textContent='Could not copy. Press and hold your text above and choose Copy.';}
+    }
+    try{
+      if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){m.textContent='Copied.';},fallback);}
+      else fallback();
+    }catch(e){fallback();}
+  }
+  function initFinish(){
+    $('copyAll').addEventListener('click',function(){copy(S.drafts.story);});
+    $('copyBest').addEventListener('click',function(){copy(S.best);});
+    var armed=false;
+    function clearHandler(){
+      if(!armed){armed=true;$('clear').textContent='Tap again to clear';$('clearTop').textContent='Tap again to clear';$('clearNote').textContent='This deletes everything written on this iPad.';$('sharedText').textContent='Tap again to delete everything written on this iPad.';return;}
+      S.drafts={p0:'',p1:'',orig:'',story:'',clue:''};S.ticks={body:false,senses:false,action:false};S.best='';S.guess=null;S.done={};save();
+      $('clue').value='';$('practice').value='';$('orig').value='';$('story').value='';
+      Array.prototype.forEach.call(document.querySelectorAll('[data-tool]'),function(c){c.checked=false;});
+      armed=false;$('clear').textContent='Clear my work';$('clearTop').textContent='Clear previous work';$('clearNote').textContent='Cleared. The next person can start fresh.';
+      updPractice();updStory();renderBest();go(0);
+    }
+    $('clear').addEventListener('click',clearHandler);
+    $('clearTop').addEventListener('click',clearHandler);
+  }
+  function hasWork(){var d=S.drafts;return !!(d.p0||d.p1||d.orig||d.story||d.clue||S.best);}
+  function updShared(){
+    $('sharedText').textContent=hasWork()?'Someone has already written on this iPad. Clear it before you start.':'Using a shared iPad? Clear the previous student’s work before you start.';
+  }
+
+  load();buildSteps();initWarm();initSpot();initPractice();initStory();initSwap();initFinish();go(0);
+})();
+</script>
+</body>
+</html>
